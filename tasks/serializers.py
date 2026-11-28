@@ -5,11 +5,22 @@ from .models import Task
 
 
 class TaskSerializer(serializers.ModelSerializer):
+    priority_display = serializers.CharField(
+        source='get_priority_display', read_only=True
+    )
 
     class Meta:
         model = Task
         fields = '__all__'
         read_only_fields = ['user', 'created_at']
+
+    def validate_priority(self, value):
+        valid = [choice[0] for choice in Task.Priority.choices]
+        if value and value not in valid:
+            raise serializers.ValidationError(
+                f'Invalid priority. Must be one of: {", ".join(valid)}'
+            )
+        return value
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):

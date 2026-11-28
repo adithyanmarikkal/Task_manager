@@ -48,6 +48,14 @@ export default function DashboardPage() {
   const completed = summary ? summary.completed_tasks : tasks.filter(t => t.completed).length
   const pending = summary ? summary.pending_tasks : tasks.filter(t => !t.completed).length
   const overdue = summary ? summary.overdue_tasks : 0
+  const highPriorityPending = summary ? (summary.high_priority_pending || 0) : tasks.filter(t => !t.completed && (t.priority === 'critical' || t.priority === 'high')).length
+
+  const PRIORITY_STYLES = {
+    low:      { bg: 'bg-surface-container',          text: 'text-tertiary',              icon: 'keyboard_arrow_down' },
+    medium:   { bg: 'bg-secondary-container/40',     text: 'text-secondary',             icon: 'drag_handle' },
+    high:     { bg: 'bg-error-container/60',         text: 'text-on-error-container',    icon: 'keyboard_arrow_up' },
+    critical: { bg: 'bg-error',                      text: 'text-white',                 icon: 'priority_high' },
+  }
 
   const completionPct = total > 0 ? Math.round((completed / total) * 100) : 0
   const circumference = 100
@@ -184,23 +192,26 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* Metric 3: Completion Rate */}
+            {/* Metric 3: High Priority Pending */}
             <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-surface-variant/50 hover:shadow-md transition-shadow flex items-center justify-between">
               <div className="flex flex-col gap-1">
                 <span className="font-label-sm text-label-sm text-tertiary uppercase tracking-wider">
-                  Completion Rate
+                  High Priority
                 </span>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="font-headline-lg text-headline-lg text-tertiary font-bold">
-                    {completionPct >= 70 ? 'Optimal' : 'On Track'}
+                  <span className={`font-headline-lg text-headline-lg font-bold ${highPriorityPending > 0 ? 'text-error' : 'text-tertiary'}`}>
+                    {highPriorityPending}
+                  </span>
+                  <span className="font-body-sm text-body-sm text-tertiary-container">
+                    need attention
                   </span>
                 </div>
                 <span className="font-body-sm text-body-sm text-tertiary-container mt-1">
-                  {completed} of {total} completed
+                  {highPriorityPending > 0 ? 'Critical & high priority tasks' : 'All priorities handled'}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-tertiary shrink-0">
-                <span className="material-symbols-outlined text-[24px]">speed</span>
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 ${highPriorityPending > 0 ? 'bg-error-container text-error' : 'bg-surface-container text-tertiary'}`}>
+                <span className="material-symbols-outlined text-[24px]">priority_high</span>
               </div>
             </div>
           </div>
@@ -335,6 +346,16 @@ export default function DashboardPage() {
                             {task.completed && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-tertiary">
                                 Done
+                              </span>
+                            )}
+
+                            {/* Priority Badge */}
+                            {task.priority && PRIORITY_STYLES[task.priority] && (
+                              <span className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-label-sm text-label-sm ${PRIORITY_STYLES[task.priority].bg} ${PRIORITY_STYLES[task.priority].text}`}>
+                                <span className="material-symbols-outlined text-[13px]">
+                                  {PRIORITY_STYLES[task.priority].icon}
+                                </span>
+                                {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
                               </span>
                             )}
                           </div>
