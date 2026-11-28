@@ -6,8 +6,16 @@ const EMPTY = {
   title: '',
   topic: '',
   description: '',
+  priority: 'medium',
   completeby: '',
 }
+
+const PRIORITIES = [
+  { value: 'low',      label: 'Low',      color: 'bg-surface-container text-tertiary' },
+  { value: 'medium',   label: 'Medium',   color: 'bg-secondary-container/50 text-secondary' },
+  { value: 'high',     label: 'High',     color: 'bg-error-container/60 text-on-error-container' },
+  { value: 'critical', label: 'Critical', color: 'bg-error text-white' },
+]
 
 export default function TaskFormPage() {
   const { id } = useParams()
@@ -36,6 +44,7 @@ export default function TaskFormPage() {
           title: task.title,
           topic: task.topic,
           description: task.description,
+          priority: task.priority || 'medium',
           completeby: task.completeby ? task.completeby.slice(0, 16) : '',
         })
         setFetching(false)
@@ -84,6 +93,7 @@ export default function TaskFormPage() {
       title: form.title,
       topic: form.topic || 'General',
       description: form.description,
+      priority: form.priority,
       completeby: form.completeby || null,
     }
 
@@ -185,6 +195,28 @@ export default function TaskFormPage() {
                   ))}
                 </datalist>
                 {fieldError('topic')}
+              </div>
+
+              {/* Priority */}
+              <div className="flex flex-col gap-2">
+                <span className="text-label-sm text-tertiary font-medium">Priority:</span>
+                <div className="flex items-center gap-2">
+                  {PRIORITIES.map(p => (
+                    <button
+                      key={p.value}
+                      type="button"
+                      onClick={() => setForm(prev => ({ ...prev, priority: p.value }))}
+                      className={`px-4 py-1.5 rounded-full font-label-sm text-label-sm transition-all border-2 ${
+                        form.priority === p.value
+                          ? `${p.color} border-current shadow-sm scale-105`
+                          : 'bg-surface-container-low text-tertiary-container border-transparent hover:bg-surface-container'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                {fieldError('priority')}
               </div>
 
               {/* Description */}

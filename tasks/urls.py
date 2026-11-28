@@ -10,6 +10,7 @@ urlpatterns = [
     path('api/tasks/create/', views.create_task),                      # POST — create (legacy alias)
     path('api/tasks/summary/', views.task_summary),                    # GET  — dashboard metrics
     path('api/tasks/topics/', views.list_topics),                      # GET  — distinct topic list
+    path('api/tasks/bulk-priority/', views.bulk_update_priority),      # PATCH — bulk priority update
 
     path('api/tasks/<int:pk>/', views.retrieve_task),                  # GET  — retrieve single task
     path('api/tasks/<int:pk>/update/', views.update_task),             # PUT|PATCH — unified update

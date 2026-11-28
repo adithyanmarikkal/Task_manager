@@ -19,6 +19,9 @@ from .serializers import (
 # Task APIs
 # ---------------------------------------------------------------------------
 
+PRIORITY_ORDER = {'critical': 0, 'high': 1, 'medium': 2, 'low': 3}
+
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_tasks(request):
@@ -35,6 +38,11 @@ def get_tasks(request):
     if topic_param:
         tasks = tasks.filter(topic__iexact=topic_param)
 
+    # Filter by priority (?priority=high)
+    priority_param = request.query_params.get('priority')
+    if priority_param:
+        tasks = tasks.filter(priority__iexact=priority_param)
+
     # Search across title and description (?search=keyword)
     search_param = request.query_params.get('search')
     if search_param:
@@ -42,6 +50,16 @@ def get_tasks(request):
         tasks = tasks.filter(
             Q(title__icontains=search_param) | Q(description__icontains=search_param)
         )
+
+    # Sort by priority if requested (?sort=priority)
+    sort_param = request.query_params.get('sort')
+    if sort_param == 'priority':
+        from django.db.models import Case, When, IntegerField
+        priority_ordering = Case(
+            *[When(priority=k, then=v) for k, v in PRIORITY_ORDER.items()],
+            output_field=IntegerField(),
+        )
+        tasks = tasks.annotate(priority_order=priority_ordering).order_by('priority_order', '-created_at')
 
     serializer = TaskSerializer(tasks, many=True)
     return Response(serializer.data)
@@ -142,12 +160,24 @@ def task_summary(request):
         all_tasks.values('topic').annotate(count=Count('id')).order_by('topic')
     )
 
+    # Group by priority
+    by_priority = list(
+        all_tasks.values('priority').annotate(count=Count('id')).order_by('priority')
+    )
+
+    # Count critical & high priority pending tasks
+    high_priority_pending = all_tasks.filter(
+        completed=False, priority__in=['critical', 'high']
+    ).count()
+
     return Response({
         'total_tasks': total,
         'completed_tasks': completed,
         'pending_tasks': pending,
         'overdue_tasks': overdue,
+        'high_priority_pending': high_priority_pending,
         'by_topic': by_topic,
+        'by_priority': by_priority,
     })
 
 
@@ -162,6 +192,36 @@ def list_topics(request):
         .order_by('topic')
     )
     return Response({'topics': list(topics)})
+
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+def bulk_update_priority(request):
+    """
+    Bulk-update priority for multiple tasks.
+    Request body: { "task_ids": [1, 2, 3], "priority": "high" }
+    """
+    task_ids = request.data.get('task_ids', [])
+    new_priority = request.data.get('priority', '')
+
+    if not task_ids:
+        return Response({'detail': 'task_ids is required.'}, status=400)
+
+    valid_priorities = [choice[0] for choice in Task.Priority.choices]
+    if new_priority not in valid_priorities:
+        return Response(
+            {'detail': f'Invalid priority. Must be one of: {", ".join(valid_priorities)}'},
+            status=400,
+        )
+
+    updated = Task.objects.filter(
+        id__in=task_ids, user=request.user
+    ).update(priority=new_priority)
+
+    return Response({
+        'message': f'Updated {updated} task(s) to priority "{new_priority}".',
+        'updated_count': updated,
+    })
 
 
 # ---------------------------------------------------------------------------

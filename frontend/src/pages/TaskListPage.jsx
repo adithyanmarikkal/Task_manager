@@ -5,10 +5,17 @@ import { api } from '../api/api'
 export default function TaskListPage() {
   const [tasks, setTasks] = useState([])
   const [topics, setTopics] = useState([])
-  const [filters, setFilters] = useState({ completed: '', topic: '', search: '' })
+  const [filters, setFilters] = useState({ completed: '', topic: '', priority: '', search: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+
+  const PRIORITY_STYLES = {
+    low:      { bg: 'bg-surface-container',          text: 'text-tertiary',              icon: 'keyboard_arrow_down' },
+    medium:   { bg: 'bg-secondary-container/40',     text: 'text-secondary',             icon: 'drag_handle' },
+    high:     { bg: 'bg-error-container/60',         text: 'text-on-error-container',    icon: 'keyboard_arrow_up' },
+    critical: { bg: 'bg-error',                      text: 'text-white',                 icon: 'priority_high' },
+  }
 
   // Load distinct topics on mount
   useEffect(() => {
@@ -24,6 +31,7 @@ export default function TaskListPage() {
     const params = new URLSearchParams()
     if (filters.completed !== '') params.set('completed', filters.completed)
     if (filters.topic) params.set('topic', filters.topic)
+    if (filters.priority) params.set('priority', filters.priority)
     if (filters.search) params.set('search', filters.search)
     const qs = params.toString() ? `?${params}` : ''
 
@@ -46,7 +54,7 @@ export default function TaskListPage() {
   }
 
   function resetFilters() {
-    setFilters({ completed: '', topic: '', search: '' })
+    setFilters({ completed: '', topic: '', priority: '', search: '' })
   }
 
   async function handleToggle(id, e) {
@@ -181,7 +189,26 @@ export default function TaskListPage() {
                 </span>
               </div>
 
-              {(filters.completed !== '' || filters.topic || filters.search) && (
+              {/* Priority Selector */}
+              <div className="relative">
+                <select
+                  name="priority"
+                  value={filters.priority}
+                  onChange={handleFilterChange}
+                  className="appearance-none bg-surface-container-low text-tertiary font-label-md text-label-md h-10 py-1.5 pl-3 pr-8 rounded-xl border border-surface-variant/60 focus:outline-none cursor-pointer"
+                >
+                  <option value="">All Priorities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-tertiary text-[18px] pointer-events-none">
+                  unfold_more
+                </span>
+              </div>
+
+              {(filters.completed !== '' || filters.topic || filters.priority || filters.search) && (
                 <button
                   type="button"
                   onClick={resetFilters}
@@ -300,6 +327,16 @@ export default function TaskListPage() {
                           {task.completed && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-tertiary">
                               Done
+                            </span>
+                          )}
+
+                          {/* Priority Badge */}
+                          {task.priority && PRIORITY_STYLES[task.priority] && (
+                            <span className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full font-label-sm text-label-sm ${PRIORITY_STYLES[task.priority].bg} ${PRIORITY_STYLES[task.priority].text}`}>
+                              <span className="material-symbols-outlined text-[13px]">
+                                {PRIORITY_STYLES[task.priority].icon}
+                              </span>
+                              {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
                             </span>
                           )}
                         </div>
